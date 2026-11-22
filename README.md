@@ -19,6 +19,9 @@
 
 ## 現場使用：筆電 + iPad
 
+**第一次安裝建議**：雙擊 `setup_claude_folder.bat`，會建立 `C:\Users\<使用者>\Claude\{元智,公司,開發}`（不在 OneDrive 裡），
+並把本系統複製到 `Claude\公司\監測\AOI監測系統`，同時在桌面建立捷徑「AOI 監測系統」。這個工具不會刪除或移動任何檔案。
+
 **最簡單的方式**：在筆電上雙擊 `start_windows.bat`（Mac 用 `start_mac.command`），畫面會顯示 iPad 要輸入的網址。
 需要 Python 3.10 以上（python.org 下載，Windows 安裝時要勾選「Add python.exe to PATH」）。
 
