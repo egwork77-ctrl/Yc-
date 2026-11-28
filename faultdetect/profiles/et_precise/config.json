@@ -210,6 +210,14 @@
       "alert_count": 1
     },
     {
+      "id": "relay_error",
+      "name": "繼電器板錯誤(RELE ERROR)",
+      "symptoms": [
+        "relay_error"
+      ],
+      "alert_count": 1
+    },
+    {
       "id": "machine_stop",
       "name": "當機 / 警報停機",
       "symptoms": [],
