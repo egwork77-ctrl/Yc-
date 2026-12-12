@@ -219,7 +219,7 @@
     },
     {
       "id": "machine_hang",
-      "name": "電腦正常、機台不動作",
+      "name": "機台先停住、軟體跟著當機",
       "symptoms": [
         "machine_hang"
       ],
