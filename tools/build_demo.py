@@ -59,6 +59,7 @@ def snapshot(data_dir):
     d["/api/et"] = app.et_report()
     d["/api/settings"] = app.settings()
     d["/api/faultlog"] = app.fault_log()
+    d["/api/telemetry"] = {}
     d["/api/live/sessions"] = app.live.sessions()
     for s in app.live.sessions():
         d[f"/api/live/report?session_id={s['session_id']}"] = app.live.report(s["session_id"])

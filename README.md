@@ -72,6 +72,16 @@ CSV 欄位：`timestamp, machine_id, fixture_id, board_id, point, x, y, fail_typ
 - 📈 振動頻譜：在 XY 平台馬達或軸承座裝振動感測器，把量測檔放到 `<資料目錄>/vibration/<機台ID>/<日期時間>_<位置>.csv`（欄位 `t, accel`）。
   最早一筆當作基準，系統會比較最新一筆的整體 RMS，以及新出現的峰值（軸承／螺桿磨損、鬆動、共振）。
 
+## 即時連線（外掛感測器）
+
+在機台外部加裝感測器（三色燈光感模組、夾式電流 CT、氣壓傳感器、溫濕度計），經物聯網閘道器把數據 POST 到 `/api/telemetry`：
+```json
+{"machine_id": "ET1", "light": "green|yellow|red|off", "air_pressure": 6.1, "current_a": 3.2, "temperature": 24.5, "humidity": 55}
+```
+- 總覽最上面會出現「現場看板」（每 5 秒更新），每台機台顯示即時燈號和持續時間；超過 2 分鐘收不到訊號會顯示離線。
+- 轉紅燈時，自動寫一筆故障記錄。
+- 還沒裝硬體前，可以用 `python tools/telemetry_sim.py` 模擬。安裝示意圖見 `docs/sensor_setup.png`。
+
 ## 取得機台資料
 
 1. **先手動點檢**：每天在 iPad 上「📋 點檢」輸入一次，約兩週後就能開始預測。

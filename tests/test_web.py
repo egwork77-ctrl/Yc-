@@ -116,6 +116,20 @@ class WebTest(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError):
             self.post("/api/faultlog", {"machine_id": "ET1", "board_no": "很多"})
 
+    def test_telemetry_live_status_and_auto_fault(self):
+        self.post("/api/telemetry", [{"machine_id": "F1", "light": "green", "air_pressure": 6.1},
+                                     {"machine_id": "ET6", "light": "green"}])
+        self.post("/api/telemetry", {"machine_id": "ET6", "light": "red", "humidity": 61})
+        ov = {x["machine_id"]: x for x in self.get("/api/overview")["machines"]}
+        self.assertEqual(ov["F1"]["live"]["light"], "green")
+        self.assertEqual(ov["ET6"]["live"]["label"], "異常停機")
+        self.assertIsNone(ov["D83"]["live"])
+        fl = self.get("/api/faultlog")["rows"]
+        self.assertEqual(fl[0]["machine_id"], "ET6")
+        self.assertIn("紅燈", fl[0]["error"])
+        with self.assertRaises(urllib.error.HTTPError):
+            self.post("/api/telemetry", {"machine_id": "ET6", "light": "blue"})
+
     def test_faults(self):
         ids = [f["id"] for f in self.get("/api/faults?profile=fusion22")]
         self.assertIn("light_channel", ids)

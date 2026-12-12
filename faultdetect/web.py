@@ -79,6 +79,11 @@ button.ok{background:var(--green)}button.no{background:var(--amber)}button.ghost
 .fxmap button{min-height:0;padding:0;border-radius:6px;background:var(--line);color:var(--fg);font-size:13px}
 .fxmap button.sel{background:var(--blue);color:#fff}.seg button{flex:1}.seg button.ghost{opacity:.8}
 #m3d.fs{position:fixed!important;inset:0;height:100vh!important;z-index:50;border-radius:0!important}
+.andon{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.andon-t{border-radius:10px;color:#fff;padding:10px;display:flex;flex-direction:column;gap:2px;min-height:76px}
+.andon-t b{font-size:18px}.andon-t span{font-size:14px}.andon-t small{opacity:.85}
+.andon-t.red{animation:blink 1s infinite}.live.red i{animation:blink 1s infinite}@keyframes blink{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.live.red i,.andon-t.red{animation:none}}
 .row{display:flex;gap:10px;flex-wrap:wrap}.row>button{flex:1;min-width:150px}
 .step{font-size:24px;line-height:1.5;padding:24px 4px}
 textarea,input,select{width:100%;font-size:17px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
@@ -173,11 +178,22 @@ function go(v,...a){cur=v;const fx=$('#fsx');if(fx)fx.remove();if(m3d){m3d.dispo
  ({overview,machine,live,report,inspect,pins,parts,pick,faults,step,end,records,upload,settings})[v](...a).catch?.(e=>V.innerHTML=`<div class="card alarm">${esc(e.message)}</div>`);}
 async function load(){S.ov=await api('/api/overview');autoRefresh(S.ov.refresh||60);return S.ov;}
 
+const LC={green:'#16a34a',yellow:'#eab308',red:'#dc2626',off:'#6b7280',offline:'#6b7280'};
+const fmtMin=x=>x>=60?Math.floor(x/60)+' 小時 '+Math.round(x%60)+' 分':Math.round(x)+' 分';
+function liveBadge(l){if(!l)return '';
+ return `<div class="live ${l.light}" style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+ <i style="width:16px;height:16px;border-radius:50%;background:${LC[l.light]};box-shadow:0 0 10px ${LC[l.light]}"></i>
+ <b style="color:${LC[l.light]}">${esc(l.label)}</b><span class="muted">已持續 ${fmtMin(l.minutes)}</span>
+ ${l.values.map(v=>`<span class="tag">${esc(v.name)} ${v.value}</span>`).join('')}</div>`;}
 async function overview(){V.innerHTML='<p class="muted">載入中…</p>';const ov=await load();
  if(ov.errors.length)V.innerHTML=ov.errors.map(e=>`<div class="card warn">${esc(e)}</div>`).join('');else V.innerHTML='';
+ if(ov.machines.some(m=>m.live)){const n=k=>ov.machines.filter(m=>m.live&&m.live.light===k).length;
+  V.innerHTML+=`<div class="card"><h2>現場看板</h2><p class="muted">🟢 運轉 ${n('green')} · 🟡 待機 ${n('yellow')} · 🔴 異常 ${n('red')} · ⚫ 關機/離線 ${n('off')+n('offline')}</p>
+  <div class="andon">${ov.machines.map(m=>{const l=m.live||{light:'offline',label:'未連線',minutes:0};
+   return `<div class="tap andon-t ${l.light}" style="background:${LC[l.light]}" onclick="go('machine','${esc(m.machine_id)}')"><b>${esc(m.name)}</b><span>${esc(l.label)}</span><small>${m.live?fmtMin(l.minutes):''}</small></div>`}).join('')}</div></div>`;}
  V.innerHTML+=`<p class="muted">🟢 監測中 · 每 ${ov.refresh} 秒自動更新 · 最後更新 ${esc(ov.updated.slice(11))}</p><div class="grid">`+ov.machines.map(m=>`
  <div class="card tap ${m.level}" onclick="go('machine','${esc(m.machine_id)}')">
- <h2>${esc(m.name)}</h2><div class="muted">${esc(m.model)}${m.info&&m.info.age_years?' · 機齡 '+m.info.age_years+' 年':''} · ${LV[m.level]}</div>
+ <h2>${esc(m.name)}</h2><div class="muted">${esc(m.model)}${m.info&&m.info.age_years?' · 機齡 '+m.info.age_years+' 年':''} · ${LV[m.level]}</div>${liveBadge(m.live)}
  <p>健康度 <b>${m.health}</b></p><div class="bar"><i style="width:${m.health}%;background:${hcol(m.health)}"></i></div>
  ${m.parts.filter(p=>p.status!=='ok').map(p=>`<div style="margin-top:6px">${PS[p.status]} ${esc(p.name)}(${dd(p.due_days)})</div>`).join('')}
  <ul>${m.tasks.slice(0,3).map(t=>`<li>${LV[t.level]} ${esc(t.item)}(${dd(t.due_days)})</li>`).join('')||'<li>無待辦</li>'}</ul></div>`).join('')+'</div>';}
@@ -418,6 +434,46 @@ class App:
         f = self.dir / "machines.json"
         self.meta = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
         self.live = Live(self.dir, self.meta, self.profile_of)
+        self.tele = {}                       # 即時狀態(三色燈 / 感測器),machine_id → dict
+
+    # ---- 即時連線:外掛感測器(三色燈、電流、氣壓、溫濕度)透過閘道器送進來 ----
+    LIGHTS = {"green": "運轉中", "yellow": "待機", "red": "異常停機", "off": "關機"}
+    TELE_VALUES = {"air_pressure": "氣壓(bar)", "current_a": "電流(A)", "temperature": "溫度(°C)", "humidity": "濕度(%)"}
+    TELE_STALE_S = 120
+
+    def add_telemetry(self, body):
+        items = body if isinstance(body, list) else [body]
+        now = datetime.now()
+        for it in items[:200]:
+            mid = it.get("machine_id", "")
+            self.profile_of(mid)
+            light = it.get("light")
+            if light is not None and light not in self.LIGHTS:
+                raise ValueError(f"light 只能是 {', '.join(self.LIGHTS)}")
+            t = self.tele.setdefault(mid, {"light": None, "since": now, "values": {}})
+            if light and light != t["light"]:
+                if light == "red":                      # 轉紅燈:自動寫一筆故障記錄
+                    self.add_fault({"machine_id": mid, "error": "(自動)三色燈轉紅燈", "light": "紅燈",
+                                    "note": "由即時監控自動記錄,請補填錯誤訊息、恢復方式與保險絲狀態"})
+                append_csv(self.dir / "telemetry.csv", {"time": now.isoformat(timespec="seconds"), "machine_id": mid,
+                                                        "light": light, "prev": t["light"] or ""})
+                t["light"], t["since"] = light, now
+            for k in self.TELE_VALUES:
+                if _float(it.get(k)) is not None:
+                    t["values"][k] = _float(it[k])
+            t["updated"] = now
+        return {"ok": len(items)}
+
+    def live_status(self, mid):
+        t = self.tele.get(mid)
+        if not t or not t.get("updated"):
+            return None
+        now = datetime.now()
+        stale = (now - t["updated"]).total_seconds() > self.TELE_STALE_S
+        light = "offline" if stale else (t["light"] or "off")
+        return {"light": light, "label": "離線(收不到訊號)" if stale else self.LIGHTS.get(light, light),
+                "minutes": round((now - t["since"]).total_seconds() / 60, 1),
+                "values": [{"name": self.TELE_VALUES[k], "value": v} for k, v in t["values"].items()]}
 
     # ---- 設定(寫回 machines.json) ----
     MACHINE_FIELDS = ("name", "model", "serial", "asset_no", "card", "installed", "dept", "note",
@@ -522,9 +578,11 @@ class App:
                         m["level"] = lv
         order = list(machines)
         out.sort(key=lambda m: order.index(m["machine_id"]) if m["machine_id"] in order else len(order))
+        for m in out:
+            m["live"] = self.live_status(m["machine_id"])
         return {"data_dir": str(self.dir), "machines": out, "errors": errors,
                 "updated": datetime.now().isoformat(timespec="seconds"),
-                "refresh": self.meta.get("refresh_seconds", 60),
+                "refresh": 5 if self.tele else self.meta.get("refresh_seconds", 60),
                 "contacts": self.meta.get("contacts", [])}
 
     # ---- 機台 / 資料來源 ----
@@ -837,6 +895,8 @@ def make_handler(app):
                     return self._send(200, app.spares())
                 if url.path == "/api/faultlog":
                     return self._send(200, app.fault_log())
+                if url.path == "/api/telemetry":
+                    return self._send(200, {m: app.live_status(m) for m in app.tele})
                 if url.path == "/api/et":
                     return self._send(200, app.et_report())
                 if url.path == "/api/settings":
@@ -884,6 +944,8 @@ def make_handler(app):
                     return self._send(200, app.update_contacts(json.loads(text)))
                 if url.path == "/api/faultlog":
                     return self._send(200, app.add_fault(json.loads(text)))
+                if url.path == "/api/telemetry":
+                    return self._send(200, app.add_telemetry(json.loads(text)))
                 if url.path == "/api/et/points":
                     return self._send(200, app.add_et_points(json.loads(text)))
                 if url.path == "/api/et/boards":
