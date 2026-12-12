@@ -219,8 +219,10 @@
     },
     {
       "id": "machine_stop",
-      "name": "當機 / 警報停機",
-      "symptoms": [],
+      "name": "當機 / 程式沒回應",
+      "symptoms": [
+        "pc_crash"
+      ],
       "alert_count": 1
     }
   ],
