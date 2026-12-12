@@ -104,6 +104,18 @@ class WebTest(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError):
             self.post("/api/settings/machine", {"id": "ET4", "calibration": {"next": "明年"}})
 
+    def test_fault_log(self):
+        for n, fuse in ((12, "是"), (8, "否")):
+            self.post("/api/faultlog", {"machine_id": "ET1", "part_no": "GTD1945", "mode": "自動",
+                                        "error": "(1003) V TEST FAILED", "light": "紅燈",
+                                        "recovery": "換保險絲", "fuse_blown": fuse, "board_no": n})
+        fl = self.get("/api/faultlog")
+        e = next(x for x in fl["summary"] if x["machine_id"] == "ET1")
+        self.assertEqual((e["count"], e["fuse"], e["avg_board"]), (2, 1, 10.0))
+        self.assertEqual(e["top_error"], "(1003) V TEST FAILED")
+        with self.assertRaises(urllib.error.HTTPError):
+            self.post("/api/faultlog", {"machine_id": "ET1", "board_no": "很多"})
+
     def test_faults(self):
         ids = [f["id"] for f in self.get("/api/faults?profile=fusion22")]
         self.assertIn("light_channel", ids)

@@ -358,8 +358,24 @@ async function save(solved){const tech=$('#tech').value;try{localStorage.setItem
  V.innerHTML=`<div class="card"><h2>已儲存紀錄 👍</h2><div class="row"><button onclick="go('overview')">回總覽</button><button class="ghost" onclick="go('records')">看紀錄</button></div></div>`;}
 
 async function records(){const rs=await api('/api/repairs');const ov=S.ov||await load();
- const ss=await api('/api/live/sessions');
- V.innerHTML=(ss.length?`<div class="card"><h2>監看改善報告</h2><ul>${ss.slice(0,20).map(x=>`<li class="tap" onclick="go('report','${esc(x.session_id)}')">📄 ${esc(x.start.replace('T',' ').slice(0,16))} · ${esc(x.machine_id)} · ${esc(x.operator)} ${x.end?'':'(進行中)'}</li>`).join('')}</ul></div>`:'')+`<div class="card"><h2>登錄保養 / 更換零件</h2><p class="muted">做完保養請登錄,系統才會從今天重新計算壽命與下次到期。</p>
+ const ss=await api('/api/live/sessions');const fl=await api('/api/faultlog');
+ const opt=(id,arr)=>`<select id="${id}" style="flex:2;width:auto;min-width:0">${arr.map(v=>`<option>${esc(v)}</option>`).join('')}</select>`;
+ const flHtml=`<div class="card warn"><h2>🧾 故障(當機)記錄表</h2><p class="muted">每次當機或停機都填一筆,累積後交給主管或原廠。</p>
+ <select id="fm">${ov.machines.map(m=>`<option value="${esc(m.machine_id)}">${esc(m.name)}(${esc(m.model)})</option>`).join('')}</select>
+ <div class="num"><label>料號</label><input id="fpart" style="max-width:none;flex:2"></div>
+ <div class="num"><label>治具</label><input id="ffx" style="max-width:none;flex:2"></div>
+ <div class="num"><label>模式</label>${opt('fmode',['自動','手動'])}</div>
+ <div class="num"><label>錯誤訊息</label>${opt('ferr',['(1003) V TEST FAILED','(1016) RELE ERROR BOARD','畫面無錯誤訊息','其他(寫在備註)'])}</div>
+ <div class="num"><label>三色燈狀態</label>${opt('flight',['紅燈','黃燈','綠燈','全滅','不確定'])}</div>
+ <div class="num"><label>恢復方式</label>${opt('frec',['重開測試軟體','關機台電源再開','重開電腦','換保險絲','其他(寫在備註)'])}</div>
+ <div class="num"><label>保險絲有沒有燒</label>${opt('ffuse',['否','是','未檢查'])}</div>
+ <div class="num"><label>第幾片時發生</label><input id="fboard" type="number" inputmode="numeric" style="max-width:none;flex:2"></div>
+ <div class="num"><label>記錄人</label><input id="ftech" style="max-width:none;flex:2"></div>
+ <textarea id="fnote" placeholder="備註(錯誤碼、當時動作、異音、焦味…)"></textarea><br><br>
+ <button style="width:100%" onclick="sendFault()">💾 新增故障記錄</button><div id="fres"></div>
+ ${fl.summary.length?`<h3>統計</h3><table><tr><th>機台</th><th>次數</th><th>保險絲燒斷</th><th>平均第幾片</th><th>最常見錯誤</th></tr>${fl.summary.map(e=>`<tr><td>${esc(e.machine_id)}</td><td>${e.count}</td><td>${e.fuse}</td><td>${e.avg_board??'—'}</td><td>${esc(e.top_error)}</td></tr>`).join('')}</table>`:''}
+ ${fl.rows.length?`<h3>最近記錄</h3><div style="overflow-x:auto"><table><tr><th>時間</th><th>機台</th><th>料號 / 治具</th><th>模式</th><th>錯誤</th><th>燈</th><th>恢復</th><th>保險絲</th><th>第幾片</th><th>備註</th></tr>${fl.rows.slice(0,30).map(r=>`<tr><td>${esc(r.time.replace('T',' '))}</td><td>${esc(r.machine_id)}</td><td>${esc(r.part_no)} / ${esc(r.fixture_id)}</td><td>${esc(r.mode)}</td><td>${esc(r.error)}</td><td>${esc(r.light)}</td><td>${esc(r.recovery)}</td><td>${esc(r.fuse_blown)}</td><td>${esc(r.board_no)}</td><td>${esc(r.note)}</td></tr>`).join('')}</table></div>`:''}</div>`;
+ V.innerHTML=flHtml+(ss.length?`<div class="card"><h2>監看改善報告</h2><ul>${ss.slice(0,20).map(x=>`<li class="tap" onclick="go('report','${esc(x.session_id)}')">📄 ${esc(x.start.replace('T',' ').slice(0,16))} · ${esc(x.machine_id)} · ${esc(x.operator)} ${x.end?'':'(進行中)'}</li>`).join('')}</ul></div>`:'')+`<div class="card"><h2>登錄保養 / 更換零件</h2><p class="muted">做完保養請登錄,系統才會從今天重新計算壽命與下次到期。</p>
  ${msel(ov)}<br><br><select id="mitem"></select><br><br><select id="mpart"></select><br><br>
  <input id="mtech" placeholder="處理人員"><br><br><textarea id="mnote" placeholder="備註"></textarea><br><br>
  <button onclick="sendMaint()" style="width:100%">💾 登錄保養</button><div id="mres"></div></div>`+'<h2>維修紀錄</h2>'+(rs.length?'<div class="card"><table><tr><th>時間</th><th>機台</th><th>問題</th><th>結果</th><th>人員</th><th>備註</th></tr>'+
@@ -367,6 +383,11 @@ async function records(){const rs=await api('/api/repairs');const ov=S.ov||await
  <td>${esc(r.technician)}</td><td>${esc(r.note)}</td></tr>`).join('')+'</table></div>':'<p class="muted">尚無紀錄</p>');
  const sel=$('#msel');if(lastM)sel.value=lastM;sel.onchange=()=>{lastM=sel.value;maintForm();};maintForm();
  try{$('#mtech').value=localStorage.getItem('tech')||'';}catch(e){}}
+async function sendFault(){const g=id=>$('#'+id).value;
+ try{await api('/api/faultlog',{method:'POST',body:JSON.stringify({machine_id:g('fm'),part_no:g('fpart'),fixture_id:g('ffx'),mode:g('fmode'),error:g('ferr'),
+  light:g('flight'),recovery:g('frec'),fuse_blown:g('ffuse'),board_no:g('fboard'),technician:g('ftech'),note:g('fnote')})});
+  try{localStorage.setItem('tech',g('ftech'));}catch(e){}toast('已新增故障記錄');const m=g('fm');await records();$('#fm').value=m;}
+ catch(e){$('#fres').innerHTML=`<p style="color:var(--red)">${esc(e.message)}</p>`;}}
 async function maintForm(){const f=await api('/api/form?machine_id='+encodeURIComponent($('#msel').value));
  $('#mitem').innerHTML=f.maintenance.map(x=>`<option>${esc(x)}</option>`).join('');
  $('#mpart').innerHTML='<option value="">不使用庫存零件</option>'+f.parts.map(p=>`<option value="${esc(p.id)}">領用:${esc(p.name)}</option>`).join('');}
@@ -724,6 +745,39 @@ class App:
                 w.writerow(row)
         return row
 
+    # ---- 故障(當機)記錄表 ----
+    FAULT_FIELDS = ["time", "machine_id", "part_no", "fixture_id", "mode", "error", "light", "recovery",
+                    "fuse_blown", "board_no", "technician", "note"]
+
+    def add_fault(self, body):
+        mid = body.get("machine_id", "")
+        self.profile_of(mid)
+        row = {k: str(body.get(k, "")).strip()[:300] for k in self.FAULT_FIELDS}
+        row["time"] = datetime.now().isoformat(timespec="minutes")
+        if row["board_no"] and _float(row["board_no"]) is None:
+            raise ValueError("「第幾片」請填數字")
+        append_csv(self.dir / "fault_log.csv", row)
+        return row
+
+    def fault_log(self):
+        f = self.dir / "fault_log.csv"
+        rows = list(reversed(detector.read_rows(f))) if f.exists() else []
+        summary = {}
+        for r in rows:
+            e = summary.setdefault(r["machine_id"], {"machine_id": r["machine_id"], "count": 0, "fuse": 0,
+                                                     "boards": [], "errors": {}})
+            e["count"] += 1
+            e["fuse"] += r.get("fuse_blown") == "是"
+            if _float(r.get("board_no")) is not None:
+                e["boards"].append(_float(r["board_no"]))
+            err = r.get("error") or "無訊息"
+            e["errors"][err] = e["errors"].get(err, 0) + 1
+        for e in summary.values():
+            b = e.pop("boards")
+            e["avg_board"] = round(sum(b) / len(b), 1) if b else None
+            e["top_error"] = max(e["errors"].items(), key=lambda kv: kv[1])[0] if e["errors"] else ""
+        return {"rows": rows, "summary": sorted(summary.values(), key=lambda e: -e["count"])}
+
     def repairs(self):
         if not self.repair_file.exists():
             return []
@@ -781,6 +835,8 @@ def make_handler(app):
                     return self._send(200, app.form(q.get("machine_id", [""])[0]))
                 if url.path == "/api/spares":
                     return self._send(200, app.spares())
+                if url.path == "/api/faultlog":
+                    return self._send(200, app.fault_log())
                 if url.path == "/api/et":
                     return self._send(200, app.et_report())
                 if url.path == "/api/settings":
@@ -826,6 +882,8 @@ def make_handler(app):
                     return self._send(200, app.update_machine(json.loads(text)))
                 if url.path == "/api/settings/contacts":
                     return self._send(200, app.update_contacts(json.loads(text)))
+                if url.path == "/api/faultlog":
+                    return self._send(200, app.add_fault(json.loads(text)))
                 if url.path == "/api/et/points":
                     return self._send(200, app.add_et_points(json.loads(text)))
                 if url.path == "/api/et/boards":
