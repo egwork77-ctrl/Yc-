@@ -129,7 +129,8 @@
         "next": "2025-03-08"
       },
       "name": "ET1",
-      "profile": "et_precise"
+      "profile": "et_precise",
+      "note": "控制電腦:Windows XP SP3 / Pentium 4 / 1GB;軟體 PcTer V7.2、Autol Viewer V6.0(C:\\pcter-m8);RS-232 連線。12/8–12/11 當機 7 次,錯誤 (1003) V TEST FAILED、保險絲反覆燒斷;曾出現 (1016) RELE ERROR BOARD 397"
     },
     {
       "id": "ET2",
