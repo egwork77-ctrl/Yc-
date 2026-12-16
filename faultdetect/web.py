@@ -574,7 +574,7 @@ class App:
                     m["tasks"].insert(0, {"type": "校正", "item": f"外部校正({cal.get('by', '')})到期 {cal['next']}",
                                           "level": lv, "due_days": days,
                                           "action": f"已逾期 {-days} 天,請安排校正" if days < 0 else "請安排校正"})
-                    if predict.LEVEL_ORDER[lv] < predict.LEVEL_ORDER[m["level"]]:
+                    if m["level"] != "down" and predict.LEVEL_ORDER[lv] < predict.LEVEL_ORDER.get(m["level"], 9):
                         m["level"] = lv
         order = list(machines)
         out.sort(key=lambda m: order.index(m["machine_id"]) if m["machine_id"] in order else len(order))

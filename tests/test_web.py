@@ -130,6 +130,11 @@ class WebTest(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError):
             self.post("/api/telemetry", {"machine_id": "ET6", "light": "blue"})
 
+    def test_down_machine_with_overdue_calibration(self):
+        m = {x["machine_id"]: x for x in self.get("/api/overview")["machines"]}["ET1"]
+        self.assertEqual(m["level"], "down")                         # 停機 + 校正逾期不可出錯
+        self.assertTrue({"停機", "校正"} <= {t["type"] for t in m["tasks"]})
+
     def test_faults(self):
         ids = [f["id"] for f in self.get("/api/faults?profile=fusion22")]
         self.assertIn("light_channel", ids)
