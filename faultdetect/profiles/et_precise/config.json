@@ -234,6 +234,14 @@
       "alert_count": 1
     },
     {
+      "id": "measure_board",
+      "name": "1001 / 1206 量測卡錯誤",
+      "symptoms": [
+        "measure_board"
+      ],
+      "alert_count": 1
+    },
+    {
       "id": "machine_stop",
       "name": "當機 / 程式沒回應",
       "symptoms": [

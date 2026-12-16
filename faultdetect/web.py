@@ -381,7 +381,7 @@ async function records(){const rs=await api('/api/repairs');const ov=S.ov||await
  <div class="num"><label>料號</label><input id="fpart" style="max-width:none;flex:2"></div>
  <div class="num"><label>治具</label><input id="ffx" style="max-width:none;flex:2"></div>
  <div class="num"><label>模式</label>${opt('fmode',['自動','手動'])}</div>
- <div class="num"><label>錯誤訊息</label>${opt('ferr',['(1003) V TEST FAILED','(1016) RELE ERROR BOARD','畫面無錯誤訊息','其他(寫在備註)'])}</div>
+ <div class="num"><label>錯誤訊息</label>${opt('ferr',['(1003) V TEST FAILED','(1001) I TEST FAILED','(1206) ADC DECODER','(1016) RELE ERROR BOARD','畫面無錯誤訊息','其他(寫在備註)'])}</div>
  <div class="num"><label>三色燈狀態</label>${opt('flight',['紅燈','黃燈','綠燈','全滅','不確定'])}</div>
  <div class="num"><label>恢復方式</label>${opt('frec',['重開測試軟體','關機台電源再開','重開電腦','換保險絲','其他(寫在備註)'])}</div>
  <div class="num"><label>保險絲有沒有燒</label>${opt('ffuse',['否','是','未檢查'])}</div>
