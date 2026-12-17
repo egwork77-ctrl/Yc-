@@ -133,7 +133,7 @@
       "note": "控制電腦:Windows XP SP3 / Pentium 4 / 1GB;軟體 PcTer V7.2、Autol Viewer V6.0(C:\\pcter-m8);RS-232 連線;絕緣測試 150V / 15MΩ、導通 20mA / 50Ω。12/8–12/11 當機 7 次,錯誤 (1003) V TEST FAILED、保險絲反覆燒斷;曾出現 (1016) RELE ERROR BOARD 397",
       "status": "down",
       "down_since": "2026-12-16",
-      "status_note": "量測卡(高壓卡)異常,無法測試:(1001) I TEST FAILED、(1003) V TEST FAILED、(1206) ADC 2 DECODER No.2;兩側保險絲未斷"
+      "status_note": "高壓卡確認損壞(2026-12-17),無備品,已請鄒哥調貨;設備暫停使用。錯誤:1001 / 1003 / 1206"
     },
     {
       "id": "ET2",

@@ -12,3 +12,4 @@ machine_id,part_id,part_no,stock,lead_days
 *,et_grid,(請填料號),0,45
 *,et_press,(請填料號),1,21
 *,et_guide,(請填料號),0,30
+*,et_hv_card,(請填料號;調貨中-鄒哥),0,30

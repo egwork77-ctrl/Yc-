@@ -116,6 +116,12 @@
         "cycle_time_s"
       ],
       "lead_days": 30
+    },
+    {
+      "id": "et_hv_card",
+      "name": "高壓卡 / 量測卡",
+      "sensors": [],
+      "lead_days": 30
     }
   ],
   "events": [
